@@ -111,4 +111,24 @@ public class CelebrationPopupTests
         Click(popup);
         Assert.Equal(1, clicked);
     });
+
+    /// <summary>
+    /// The popup resizes several times on the way in. Control.Font keeps its current Font when the new one is equal
+    /// by value, so the button must never be left holding a font the popup has disposed (WinForms then draws a red X).
+    /// </summary>
+    [Fact]
+    public void Acknowledge_button_still_paints_after_repeated_resizes() => Sta.Run(() =>
+    {
+        using var popup = CelebrationPopup.ForPerson(Sam, new FakeTimeProvider());
+        var button = Assert.Single(Buttons(popup));
+        popup.SlideIn(OffScreen);
+        popup.FinishAnimation();
+        popup.MoveTo(OffScreen with { Width = OffScreen.Width + 40 }); // same height: same font size
+        popup.FinishAnimation();
+
+        using var bmp = new Bitmap(button.Width, button.Height);
+        using var g = Graphics.FromImage(bmp);
+        var paint = typeof(Control).GetMethod("OnPaint", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        paint.Invoke(button, [new PaintEventArgs(g, button.ClientRectangle)]); // throws if the font is disposed
+    });
 }

@@ -241,7 +241,6 @@ public sealed class CelebrationPopup : Form
         float u = Unit;
         _headlineFont?.Dispose();
         _ageFont?.Dispose();
-        _buttonFont?.Dispose();
 
         var headline = Text;
         var headlineRect = HeadlineRect();
@@ -249,8 +248,20 @@ public sealed class CelebrationPopup : Form
         _ageFont = new Font("Segoe UI Semibold", 15 * u, GraphicsUnit.Pixel);
 
         if (_button is null) return;
-        _buttonFont = new Font("Segoe UI Semibold", 12 * u, GraphicsUnit.Pixel);
-        _button.Font = _buttonFont;
+        // Control.Font ignores a font equal by value to the one it holds, so keep the old font in that case;
+        // otherwise the button would keep painting with a disposed font and WinForms would draw a red X.
+        var buttonFont = new Font("Segoe UI Semibold", 12 * u, GraphicsUnit.Pixel);
+        if (buttonFont.Equals(_buttonFont))
+        {
+            buttonFont.Dispose();
+        }
+        else
+        {
+            var old = _buttonFont;
+            _buttonFont = buttonFont;
+            _button.Font = buttonFont;
+            old?.Dispose();
+        }
         int buttonWidth = TextRenderer.MeasureText(_button.Text, _buttonFont).Width + (int)(26 * u);
         int buttonHeight = (int)(30 * u);
         _button.Bounds = new Rectangle(Width - (int)(12 * u) - buttonWidth, Height - (int)(12 * u) - buttonHeight, buttonWidth, buttonHeight);
